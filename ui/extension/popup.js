@@ -22,15 +22,15 @@ const injectedUrl = new URLSearchParams(window.location.search).get('url');
 
 if (injectedUrl) {
     // A: The user clicked the floating button on the webpage
-    initSnatcher(injectedUrl);
+    initRawSnatch(injectedUrl);
 } else {
     // B: The user clicked the puzzle piece icon in the browser toolbar
     chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
-        initSnatcher((tabs[0] && tabs[0].url) || '');
+        initRawSnatch((tabs[0] && tabs[0].url) || '');
     });
 }
 
-function initSnatcher(currentUrl) {
+function initRawSnatch(currentUrl) {
     if (/^https?:\/\//.test(currentUrl)) {
         activeVideoUrl = currentUrl;
         urlDisplay.innerText = new URL(currentUrl).hostname.replace(/^www\./, '').toUpperCase();

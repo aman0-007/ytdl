@@ -25,7 +25,7 @@ const INFO_TTL_MS = 30 * 60 * 1000;
 const JOB_TTL_MS = 30 * 60 * 1000;
 
 const ROOT = path.join(__dirname, '..');
-const WORK_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'raw-downloader-'));
+const WORK_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'rawsnatch-'));
 const YT_DLP = resolveYtDlp();
 
 const jobs = new Map();
@@ -417,7 +417,7 @@ const server = app.listen(PORT, HOST, err => {
         console.error(`Could not start on port ${PORT}: ${err.message}`);
         process.exit(1);
     }
-    console.log(`🔥 RAW ENGINE online on port ${server.address().port}`);
+    console.log(`🔥 RAWSNATCH online on port ${server.address().port}`);
     console.log(LAN ? 'LAN mode: every device on your network can use it.' : `Open http://localhost:${server.address().port}`);
     checkTool('yt-dlp', YT_DLP, ['--version'], 'Run "npm run update-engine" (macOS/Linux also need Python 3.10+).');
     checkTool('FFmpeg', 'ffmpeg', ['-version'], 'Install it and add it to your PATH.');

@@ -1,4 +1,5 @@
 {
+  "name": "rawsnatch",
   "private": true,
   "engines": {
     "node": ">=22"

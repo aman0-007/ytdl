@@ -1,10 +1,10 @@
 // content.js - Runs on the video sites listed in manifest.json
 
-if (!document.getElementById('raw-snatcher-btn')) {
+if (!document.getElementById('rawsnatch-btn')) {
     
     // 1. Create the Floating Button
     const btn = document.createElement('div');
-    btn.id = 'raw-snatcher-btn';
+    btn.id = 'rawsnatch-btn';
     btn.style.cssText = `
         position: fixed;
         bottom: 30px;
@@ -34,7 +34,7 @@ if (!document.getElementById('raw-snatcher-btn')) {
 
     // 2. Create the hidden Iframe (The isolated UI window)
     const container = document.createElement('iframe');
-    container.id = 'raw-snatcher-frame';
+    container.id = 'rawsnatch-frame';
     
     // UI FIX: Added heavy borders, matched background color, and added a slide-up animation!
     container.style.cssText = `

@@ -1,8 +1,8 @@
-# ⚡ RAW DOWNLOADER & SNATCHER
+# ⚡ RAWSNATCH
 
 **NO BLOAT. NO ADS. JUST THE FILE.**
 
-RAW DOWNLOADER is a high-contrast, Neo-Brutalist utility suite designed to snatch media from the web without pop-ups, trackers, or nonsense. Powered by a private Node.js engine, it bypasses public data center bans to process true high-quality audio and video streams.
+RAWSNATCH is a high-contrast, Neo-Brutalist utility suite designed to snatch media from the web without pop-ups, trackers, or nonsense. Powered by a private Node.js engine, it bypasses public data center bans to process true high-quality audio and video streams.
 
 ---
 
@@ -70,7 +70,7 @@ npm install
 npm start
 ```
 
-*You should see `🔥 RAW ENGINE online on port 8080` in your terminal.*
+*You should see `🔥 RAWSNATCH online on port 8080` in your terminal.*
 
 ### Connecting the Frontend
 * **Web App:** Open `http://localhost:8080`. Opening `index.html` as a file does not work.

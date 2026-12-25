@@ -21,7 +21,7 @@ Built with strict **Neo-Brutalism** design principles:
 The main browser-based downloader interface lives in [ui/website](ui/website). It provides the full standalone web experience.
 
 ### 2. Extension UI
-The browser extension UI lives in [ui/extension](ui/extension). This includes the popup interface, the YouTube floating button injection, and the extension manifest.
+The browser extension UI lives in [ui/extension](ui/extension). This includes the popup interface, the floating download button, and the extension manifest.
 
 ### 3. Backend
 The backend server lives in [backend](backend) and handles download jobs, info requests, and file delivery.
@@ -42,38 +42,52 @@ The backend server lives in [backend](backend) and handles download jobs, info r
 
 ## ⚙️ TECH STACK
 * **Frontend Ecosystem:** Vanilla HTML5, CSS3 Custom Variables (Max-Height Transitions), and Javascript Engine (ResizeObservers, Cross-window Messaging).
-* **Private Backend Platform:** Node.js, Express Router, `youtube-dl-exec` Wrapper, and native FFmpeg integration.
+* **Private Backend Platform:** Node.js, Express Router, `yt-dlp`, and native FFmpeg integration.
+
+---
+
+## 🌍 SUPPORTED SITES
+Anything [yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), including YouTube, Dailymotion, Vimeo, TikTok, Instagram, Facebook, X and SoundCloud. Private and login-only videos will not work.
+
+**Not supported:** Amazon Prime Video, Netflix, Disney+, Hulu and other services that protect their videos with DRM. Use the download button in their official apps.
+
+In the extension, the floating button appears on YouTube, Dailymotion and Vimeo. On any other site, click the toolbar icon while the video page is open.
 
 ---
 
 ## ⚡ FIRING UP THE ENGINE (LOCAL SETUP)
-Because this tool physically merges 4K video streams and extracts high-bitrate MP3s, you must run the local Node.js backend to bypass public server restrictions. 
 
 ### Prerequisites
-1. **Node.js** installed on your machine.
-2. **FFmpeg** installed and added to your system PATH (Critical for merging 4K and converting MP3s).
+1. **Node.js 22 or newer.**
+2. **FFmpeg**, added to your system PATH (needed for merging video and converting audio).
+3. **Python 3.10 or newer** on macOS and Linux (needed by yt-dlp). Windows does not need it.
 
 ### Installation Steps
-Open your terminal and run the following commands:
-
 ```bash
-# 1. Clone the repository and enter the folder
-git clone [https://github.com/aman0-007/raw-downloader.git](https://github.com/aman0-007/raw-downloader.git)
-cd raw-downloader/backend
-
-# 2. Install the necessary engine components
+git clone https://github.com/aman0-007/ytdl.git
+cd ytdl/backend
 npm install
-
-# 3. Ignite the server
-node server.js
+npm start
 ```
 
 *You should see `🔥 RAW ENGINE online on port 8080` in your terminal.*
 
 ### Connecting the Frontend
-Once the backend is running, you have two options:
-* **Web App:** Open `index.html` in your browser.
-* **Extension:** Go to `chrome://extensions/` (or `about:debugging` in Firefox), turn on **Developer Mode**, click **Load Unpacked**, and select the `raw-extension` folder.
+* **Web App:** Open `http://localhost:8080`. Opening `index.html` as a file does not work.
+* **Extension:** Go to `chrome://extensions/` (or `about:debugging` in Firefox), turn on **Developer Mode**, click **Load Unpacked**, and select the `ui/extension` folder.
+
+### Using it from your phone
+By default only your own computer can connect. To open it to every device on your network, run `npm run start:lan`, then visit `http://<your computer's IP>:8080`. Only do this on a network you trust.
+
+### Keeping it fast
+* Run `npm run update-engine` every few weeks. Sites change often, and an old yt-dlp gets slow or stops working.
+* Pick **M4A** for audio. It usually skips the MP3 conversion.
+* Each file is fetched in 4 parallel pieces where the site allows it. Set the `FRAGMENTS` environment variable to change that (8 can be faster, but sites may limit you). `MAX_JOBS` sets how many downloads run at once (default 3).
+
+### Tests
+```bash
+npm test
+```
 
 ---
 

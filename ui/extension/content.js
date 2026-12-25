@@ -1,4 +1,4 @@
-// content.js - Runs directly on the YouTube page
+// content.js - Runs on the video sites listed in manifest.json
 
 if (!document.getElementById('raw-snatcher-btn')) {
     
@@ -60,7 +60,9 @@ if (!document.getElementById('raw-snatcher-btn')) {
 
     // 2. NEW: LISTEN FOR RESIZE MESSAGES FROM THE POPUP
     window.addEventListener('message', (event) => {
-        if (event.data && event.data.action === 'RESIZE_FRAME') {
+        // Only our own popup may resize the frame, not the page around it
+        if (event.source !== container.contentWindow) return;
+        if (event.data && event.data.action === 'RESIZE_FRAME' && Number.isFinite(event.data.height)) {
             // Update the iframe height dynamically based on the popup's content
             container.style.height = event.data.height + 'px';
         }
@@ -97,7 +99,7 @@ if (!document.getElementById('raw-snatcher-btn')) {
             
             // Wait for animation to finish before clearing the iframe
             setTimeout(() => {
-                if (!isMenuOpen) container.src = ""; 
+                if (!isMenuOpen) container.removeAttribute('src');
             }, 200);
         }
     });

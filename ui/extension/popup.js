@@ -1,4 +1,4 @@
-// popup.js (Updated Initialization)
+// popup.js
 const downloadBtn = document.getElementById('downloadBtn');
 const urlDisplay = document.getElementById('urlDisplay');
 const statusArea = document.getElementById('statusArea');
@@ -6,177 +6,179 @@ const qualityGroup = document.getElementById('qualityGroup');
 const dynamicQualityGrid = document.getElementById('dynamicQualityGrid');
 const formatRadios = document.querySelectorAll('input[name="format"]');
 
-const BACKEND_URL = "http://127.0.0.1:8080";
-// const BACKEND_URL = window.location.origin;
-let activeVideoUrl = "";
-let activeVideoTitle = "Raw_Video";
+const BACKEND_URL = 'http://127.0.0.1:8080';
+const YELLOW = ['#ffeb3b', '#111'];
+const GREEN = ['#00e676', '#111'];
+const RED = ['#ff4757', '#fff'];
+const MAX_FAILED_CHECKS = 10;
+
+let activeVideoUrl = '';
+let downloading = false;
+
+class EngineError extends Error {}
 
 // 1. SMART URL DETECTION (Handles both Toolbar click AND Floating Button click)
-const urlParams = new URLSearchParams(window.location.search);
-const injectedUrl = urlParams.get('url');
+const injectedUrl = new URLSearchParams(window.location.search).get('url');
 
 if (injectedUrl) {
     // A: The user clicked the floating button on the webpage
     initSnatcher(injectedUrl);
 } else {
     // B: The user clicked the puzzle piece icon in the browser toolbar
-    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-        initSnatcher(tabs[0].url);
+    chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+        initSnatcher((tabs[0] && tabs[0].url) || '');
     });
 }
 
 function initSnatcher(currentUrl) {
-    if(currentUrl.includes("youtube.com/watch") || currentUrl.includes("youtu.be/")) {
+    if (/^https?:\/\//.test(currentUrl)) {
         activeVideoUrl = currentUrl;
-        urlDisplay.innerText = "YOUTUBE DETECTED";
-        urlDisplay.style.color = "#00e676";
-        fetchQualities(activeVideoUrl);
+        urlDisplay.innerText = new URL(currentUrl).hostname.replace(/^www\./, '').toUpperCase();
+        urlDisplay.style.color = '#00e676';
+        scanVideo();
     } else {
-        urlDisplay.innerText = "NOT ON YOUTUBE";
-        urlDisplay.style.color = "#ff4757";
-        showStatus('PLEASE OPEN A YOUTUBE VIDEO FIRST.', '#ff4757', '#fff');
+        urlDisplay.innerText = 'NO VIDEO PAGE';
+        urlDisplay.style.color = '#ff4757';
+        showStatus('PLEASE OPEN A VIDEO FIRST.', RED);
     }
 }
 
-// 2. Fetch Qualities from Backend
-function proxyFetch(url, options = {}) {
+// 2. Talk to the engine through background.js
+function sendMessage(message) {
     return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ action: 'PROXY_FETCH', url, options }, (response) => {
-            if (chrome.runtime.lastError) {
-                return reject(new Error(chrome.runtime.lastError.message));
-            }
-            if (response && response.success) {
-                resolve(response.data);
-            } else {
-                reject(new Error(response ? response.error : 'Unknown error'));
-            }
+        chrome.runtime.sendMessage(message, response => {
+            if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+            if (response && response.success) return resolve(response);
+            const error = (response && response.error) || 'Unknown error';
+            reject(response && response.fromEngine ? new EngineError(error) : new Error(error));
         });
     });
 }
 
-async function fetchQualities(url) {
-    showStatus('SCANNING VIDEO...', '#ffeb3b', '#111');
+async function api(path, body) {
+    const options = body && {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    };
+    const { data } = await sendMessage({ action: 'PROXY_FETCH', url: BACKEND_URL + path, options });
+    return data;
+}
+
+async function scanVideo() {
+    showStatus('SCANNING VIDEO...', YELLOW);
     try {
-        const targetUrl = `${BACKEND_URL}/info?url=${encodeURIComponent(url)}`;
-        const data = await proxyFetch(targetUrl);
-
-        if (data.qualities && data.qualities.length > 0) {
-            activeVideoTitle = data.title;
-            dynamicQualityGrid.innerHTML = ''; // Clear prior entries safely
-            data.qualities.forEach((q, index) => {
-                if (![144, 240, 360, 480, 720, 1080, 1440, 2160].includes(q)) return;
-                const isChecked = q === 720 || index === data.qualities.length - 1 ? 'checked' : '';
-                const labelText = q >= 2160 ? '4K' : `${q}p`;
-
-                dynamicQualityGrid.innerHTML += `
-                    <label class="radio-btn">
-                        <input type="radio" name="quality" value="${q}" ${isChecked}>
-                        <span class="custom-radio">${labelText}</span>
-                    </label>
-                `;
-            });
-            
-            dynamicQualityGrid.innerHTML += `
-                <label class="radio-btn">
-                    <input type="radio" name="quality" value="max">
-                    <span class="custom-radio">MAX</span>
-                </label>
-            `;
-
-            qualityGroup.classList.remove('hidden');
-            downloadBtn.disabled = false;
-            downloadBtn.innerText = "SNATCH IT";
-            showStatus(`READY: ${data.title.substring(0, 25)}...`, '#00e676', '#111');
-        }
+        const data = await api('/info', { url: activeVideoUrl });
+        renderQualities(data.qualities);
+        setDownloading(false);
+        showStatus(`READY: ${shorten(data.title, 25)}`, GREEN);
     } catch (err) {
-        showStatus('IS BACKEND RUNNING? COULD NOT CONNECT.', '#ff4757', '#fff');
+        showStatus(err instanceof EngineError ? err.message : 'IS BACKEND RUNNING? COULD NOT CONNECT.', RED);
     }
 }
 
+function renderQualities(qualities) {
+    dynamicQualityGrid.replaceChildren();
+    if (qualities.length) {
+        // Start on 720p, or the best one below it
+        const upTo720 = qualities.filter(q => parseInt(q.label, 10) >= 144 && parseInt(q.label, 10) <= 720);
+        const preferred = upTo720.length ? upTo720[upTo720.length - 1] : qualities[0];
+        qualities.forEach(q => addQuality(q.value, q.label, q === preferred));
+        addQuality('max', 'MAX', false);
+    }
+    updateQualityVisibility();
+}
 
-// 3. UI Toggles
-formatRadios.forEach(radio => {
-    radio.addEventListener('change', (e) => {
-        if (e.target.value === 'audio') {
-            qualityGroup.classList.add('hidden');
-        } else if (dynamicQualityGrid.innerHTML !== '') {
-            qualityGroup.classList.remove('hidden');
-        }
-    });
-});
+function addQuality(value, text, checked) {
+    const label = document.createElement('label');
+    label.className = 'radio-btn';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'quality';
+    input.value = value;
+    input.checked = checked;
+    const span = document.createElement('span');
+    span.className = 'custom-radio';
+    span.textContent = text;
+    label.append(input, span);
+    dynamicQualityGrid.append(label);
+}
 
-// 4. Polling Download Logic via Proxy Bridge (Fault-Tolerant)
+function selectedFormat() {
+    return document.querySelector('input[name="format"]:checked').value;
+}
+
+function updateQualityVisibility() {
+    const show = selectedFormat() === 'video' && dynamicQualityGrid.children.length > 0;
+    qualityGroup.classList.toggle('hidden', !show);
+}
+
+formatRadios.forEach(radio => radio.addEventListener('change', updateQualityVisibility));
+
+// 3. Downloading
 downloadBtn.addEventListener('click', async () => {
-    if (!activeVideoUrl) return;
+    if (!activeVideoUrl || downloading) return;
 
-    const format = document.querySelector('input[name="format"]:checked').value;
     const qualityEl = document.querySelector('input[name="quality"]:checked');
-    const quality = qualityEl ? qualityEl.value : "720";
-
-    showStatus('WARMING UP ENGINE...', '#ffeb3b', '#111');
-    downloadBtn.innerText = "WORKING...";
-    downloadBtn.disabled = true;
+    setDownloading(true);
+    showStatus('WARMING UP ENGINE...', YELLOW);
 
     try {
-        const startUrl = `${BACKEND_URL}/start-snatch?url=${encodeURIComponent(activeVideoUrl)}&format=${format}&quality=${quality}&title=${encodeURIComponent(activeVideoTitle)}`;
-        const startData = await proxyFetch(startUrl);
-        const jobId = startData.jobId;
-
-        let errorCount = 0; // Tracks consecutive dropped pings
-
-        const checkInterval = setInterval(async () => {
-            try {
-                const statusUrl = `${BACKEND_URL}/status?jobId=${jobId}`;
-                const statusData = await proxyFetch(statusUrl);
-
-                // If successful, reset the error tracker
-                errorCount = 0;
-
-                if (statusData.status === 'downloading') {
-                    showStatus(`PULLING DATA: ${statusData.progress}%`, '#ffeb3b', '#111');
-                } 
-                else if (statusData.status === 'converting' || statusData.status === 'merging') {
-                    showStatus(`STITCHING FILE... DON'T CLOSE`, '#ffeb3b', '#111');
-                }
-                else if (statusData.status === 'done') {
-                    clearInterval(checkInterval);
-                    showStatus('DOWNLOADING TO BROWSER...', '#00e676', '#111');
-                    
-                    chrome.runtime.sendMessage({
-                        action: 'TRIGGER_DOWNLOAD',
-                        url: `${BACKEND_URL}/download?jobId=${jobId}`
-                    });
-
-                    downloadBtn.innerText = "SNATCH IT";
-                    downloadBtn.disabled = false;
-                }
-                else if (statusData.status === 'error') {
-                    clearInterval(checkInterval);
-                    showStatus('SERVER ERROR.', '#ff4757', '#fff');
-                    downloadBtn.disabled = false;
-                }
-            } catch (statusErr) {
-                console.warn('Dropped a ping, retrying...', statusErr);
-                errorCount++;
-                
-                // Only kill the UI if it fails 10 seconds in a row
-                if (errorCount >= 10) {
-                    clearInterval(checkInterval);
-                    showStatus('LOST CONNECTION TO ENGINE.', '#ff4757', '#fff');
-                    downloadBtn.disabled = false;
-                }
-            }
-        }, 1000);
-
+        const { jobId } = await api('/start-snatch', {
+            url: activeVideoUrl,
+            format: selectedFormat(),
+            quality: qualityEl ? qualityEl.value : '720'
+        });
+        await waitForJob(jobId);
+        await sendMessage({ action: 'TRIGGER_DOWNLOAD', url: `${BACKEND_URL}/download?jobId=${jobId}` });
+        showStatus('DOWNLOADING TO BROWSER...', GREEN);
     } catch (err) {
-        showStatus('COULD NOT REACH ENGINE.', '#ff4757', '#fff');
-        downloadBtn.disabled = false;
+        showStatus(err instanceof EngineError ? err.message : 'LOST CONNECTION TO ENGINE.', RED);
+    } finally {
+        setDownloading(false);
     }
 });
 
+async function waitForJob(jobId) {
+    let failedChecks = 0;
+    while (true) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        let job;
+        try {
+            job = await api(`/status?jobId=${jobId}`);
+            failedChecks = 0;
+        } catch (err) {
+            if (err instanceof EngineError || ++failedChecks >= MAX_FAILED_CHECKS) throw err;
+            continue;
+        }
+        if (job.status === 'done') return;
+        if (job.status === 'error') throw new EngineError(job.error);
+        showStatus(describe(job), YELLOW);
+    }
+}
 
-function showStatus(message, bgColor, textColor) {
-    statusArea.innerHTML = message;
+function describe(job) {
+    switch (job.status) {
+        case 'queued': return 'WAITING FOR ANOTHER DOWNLOAD...';
+        case 'downloading': return `PULLING ${job.stage.toUpperCase()}: ${job.progress}%`;
+        case 'merging': return "STITCHING FILE... DON'T CLOSE";
+        case 'converting': return "CONVERTING... DON'T CLOSE";
+        default: return 'WARMING UP ENGINE...';
+    }
+}
+
+function setDownloading(value) {
+    downloading = value;
+    downloadBtn.disabled = value;
+    downloadBtn.innerText = value ? 'WORKING...' : 'SNATCH IT';
+}
+
+function shorten(text, length) {
+    return text.length > length ? `${text.substring(0, length)}...` : text;
+}
+
+function showStatus(message, [bgColor, textColor]) {
+    statusArea.textContent = message;
     statusArea.style.backgroundColor = bgColor;
     statusArea.style.color = textColor;
     statusArea.classList.remove('hidden');

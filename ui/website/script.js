@@ -5,125 +5,162 @@ const qualityGroup = document.getElementById('qualityGroup');
 const dynamicQualityGrid = document.getElementById('dynamicQualityGrid');
 const formatRadios = document.querySelectorAll('input[name="format"]');
 
-const BACKEND_URL = window.location.origin;
+const YELLOW = ['#ffeb3b', '#111'];
+const GREEN = ['#00e676', '#111'];
+const RED = ['#ff4757', '#fff'];
+const MAX_FAILED_CHECKS = 10;
 
-// Dynamic Quality Fetcher
+class EngineError extends Error {}
+
+// Rejects with EngineError when the server answered with a reason.
+async function api(path, body) {
+    const response = await fetch(path, body && {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new EngineError(data.error || 'Server error');
+    return data;
+}
+
+// --- LINK SCANNING ---
 let fetchTimeout;
-let currentVideoTitle = '';
+let scanId = 0;
+
 videoUrlInput.addEventListener('input', () => {
     const url = videoUrlInput.value.trim();
-    
-    dynamicQualityGrid.innerHTML = '';
-    qualityGroup.classList.add('hidden');
-    
-    if (!url.includes('http')) return;
-
-    showStatus('SCANNING LINK FOR QUALITIES...', '#ffeb3b', '#111');
+    const thisScan = ++scanId; // Lets us ignore answers for older links
 
     clearTimeout(fetchTimeout);
+    dynamicQualityGrid.replaceChildren();
+    updateQualityVisibility();
+
+    if (!/^https?:\/\//i.test(url)) return;
+
+    showStatus('SCANNING LINK FOR QUALITIES...', YELLOW);
     fetchTimeout = setTimeout(async () => {
         try {
-            const response = await fetch(`${BACKEND_URL}/info?url=${encodeURIComponent(url)}`);
-            const data = await response.json();
-
-            currentVideoTitle = data.title;
-            if (data.qualities && data.qualities.length > 0) {
-                data.qualities.forEach((q, index) => {
-                    // ADDED 144 AND 240 HERE
-                    if (![144, 240, 360, 480, 720, 1080, 1440, 2160].includes(q)) return;
-
-                    const isChecked = q === 720 || index === data.qualities.length - 1 ? 'checked' : '';
-                    const labelText = q >= 2160 ? '4K' : `${q}p`;
-
-                    dynamicQualityGrid.innerHTML += `
-                        <label class="radio-btn">
-                            <input type="radio" name="quality" value="${q}" ${isChecked}>
-                            <span class="custom-radio">${labelText}</span>
-                        </label>
-                    `;
-                });
-                const currentFormat = document.querySelector('input[name="format"]:checked').value;
-                if (currentFormat === 'video') qualityGroup.classList.remove('hidden');
-                
-                showStatus(`FOUND: ${data.title.substring(0, 30)}...`, '#00e676', '#111');
-            }
+            const data = await api('/info', { url });
+            if (thisScan !== scanId) return;
+            renderQualities(data.qualities);
+            if (!downloading) showStatus(`FOUND: ${shorten(data.title, 30)}`, GREEN);
         } catch (err) {
-            showStatus('COULD NOT SCAN LINK.', '#ff4757', '#fff');
+            if (thisScan !== scanId || downloading) return;
+            showStatus(err instanceof EngineError ? err.message : 'COULD NOT REACH ENGINE.', RED);
         }
-    }, 1000);
+    }, 500);
 });
 
-formatRadios.forEach(radio => {
-    radio.addEventListener('change', (e) => {
-        if (e.target.value === 'audio') {
-            qualityGroup.classList.add('hidden');
-        } else if (dynamicQualityGrid.innerHTML !== '') {
-            qualityGroup.classList.remove('hidden');
-        }
-    });
-});
+function renderQualities(qualities) {
+    dynamicQualityGrid.replaceChildren();
+    if (qualities.length) {
+        // Start on 720p, or the best one below it
+        const upTo720 = qualities.filter(q => parseInt(q.label, 10) >= 144 && parseInt(q.label, 10) <= 720);
+        const preferred = upTo720.length ? upTo720[upTo720.length - 1] : qualities[0];
+        qualities.forEach(q => addQuality(q.value, q.label, q === preferred));
+        addQuality('max', 'MAX', false);
+    }
+    updateQualityVisibility();
+}
 
-// --- NEW: THE POLLING DOWNLOAD LOGIC ---
+function addQuality(value, text, checked) {
+    const label = document.createElement('label');
+    label.className = 'radio-btn';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'quality';
+    input.value = value;
+    input.checked = checked;
+    const span = document.createElement('span');
+    span.className = 'custom-radio';
+    span.textContent = text;
+    label.append(input, span);
+    dynamicQualityGrid.append(label);
+}
+
+function selectedFormat() {
+    return document.querySelector('input[name="format"]:checked').value;
+}
+
+function updateQualityVisibility() {
+    const show = selectedFormat() === 'video' && dynamicQualityGrid.children.length > 0;
+    qualityGroup.classList.toggle('hidden', !show);
+}
+
+formatRadios.forEach(radio => radio.addEventListener('change', updateQualityVisibility));
+
+// --- DOWNLOADING ---
+let downloading = false;
+
 downloadBtn.addEventListener('click', async () => {
+    if (downloading) return;
     const url = videoUrlInput.value.trim();
     if (!url) {
-        showStatus('BRUH. PASTE A LINK FIRST.', '#ff4757', '#fff'); 
+        showStatus('BRUH. PASTE A LINK FIRST.', RED);
         return;
     }
 
-    const format = document.querySelector('input[name="format"]:checked').value;
     const qualityEl = document.querySelector('input[name="quality"]:checked');
-    const quality = qualityEl ? qualityEl.value : "720";
-
-    showStatus('WARMING UP ENGINE...', '#ffeb3b', '#111');
-    downloadBtn.innerText = "WORKING...";
-    downloadBtn.style.pointerEvents = "none";
+    setDownloading(true);
+    showStatus('WARMING UP ENGINE...', YELLOW);
 
     try {
-        // 1. Tell the server to start the download and get a Job ID
-        const startResponse = await fetch(`${BACKEND_URL}/start-snatch?url=${encodeURIComponent(url)}&format=${format}&quality=${quality}&title=${encodeURIComponent(currentVideoTitle)}`);
-        const startData = await startResponse.json();
-        const jobId = startData.jobId;
-
-        // 2. Check the status every 1 second (1000ms)
-        const checkInterval = setInterval(async () => {
-            const statusResponse = await fetch(`${BACKEND_URL}/status?jobId=${jobId}`);
-            const statusData = await statusResponse.json();
-
-            if (statusData.status === 'downloading') {
-                // Update UI with percentage!
-                showStatus(`PULLING DATA: ${statusData.progress}%`, '#ffeb3b', '#111');
-            } 
-            else if (statusData.status === 'converting' || statusData.status === 'merging') {
-                // Video is at 100%, now FFmpeg is working
-                showStatus(`STITCHING FILE TOGETHER... (Almost done)`, '#ffeb3b', '#111');
-            }
-            else if (statusData.status === 'done') {
-                // 3. File is ready! Stop checking and trigger the browser download.
-                clearInterval(checkInterval);
-                window.location.href = `${BACKEND_URL}/download?jobId=${jobId}`;
-                
-                showStatus('DONE! CHECK YOUR DOWNLOADS.', '#00e676', '#111');
-                downloadBtn.innerText = "SNATCH IT";
-                downloadBtn.style.pointerEvents = "auto";
-            }
-            else if (statusData.status === 'error') {
-                clearInterval(checkInterval);
-                showStatus('SERVER ERROR. COULD NOT PROCESS.', '#ff4757', '#fff');
-                downloadBtn.innerText = "SNATCH IT";
-                downloadBtn.style.pointerEvents = "auto";
-            }
-        }, 1000); // 1000ms = 1 second
-
+        const { jobId } = await api('/start-snatch', {
+            url,
+            format: selectedFormat(),
+            quality: qualityEl ? qualityEl.value : '720'
+        });
+        await waitForJob(jobId);
+        window.location.href = `/download?jobId=${jobId}`;
+        showStatus('DONE! CHECK YOUR DOWNLOADS.', GREEN);
     } catch (err) {
-        showStatus('COULD NOT REACH ENGINE.', '#ff4757', '#fff');
-        downloadBtn.innerText = "SNATCH IT";
-        downloadBtn.style.pointerEvents = "auto";
+        showStatus(err instanceof EngineError ? err.message : 'LOST CONNECTION TO ENGINE.', RED);
+    } finally {
+        setDownloading(false);
     }
 });
 
-function showStatus(message, bgColor, textColor) {
-    statusArea.innerHTML = message;
+async function waitForJob(jobId) {
+    let failedChecks = 0;
+    while (true) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        let job;
+        try {
+            job = await api(`/status?jobId=${jobId}`);
+            failedChecks = 0;
+        } catch (err) {
+            if (err instanceof EngineError || ++failedChecks >= MAX_FAILED_CHECKS) throw err;
+            continue;
+        }
+        if (job.status === 'done') return;
+        if (job.status === 'error') throw new EngineError(job.error);
+        showStatus(describe(job), YELLOW);
+    }
+}
+
+function describe(job) {
+    switch (job.status) {
+        case 'queued': return 'WAITING FOR ANOTHER DOWNLOAD...';
+        case 'downloading': return `PULLING ${job.stage.toUpperCase()}: ${job.progress}%`;
+        case 'merging': return 'STITCHING FILE TOGETHER... (Almost done)';
+        case 'converting': return 'CONVERTING AUDIO... (Almost done)';
+        default: return 'WARMING UP ENGINE...';
+    }
+}
+
+function setDownloading(value) {
+    downloading = value;
+    downloadBtn.disabled = value;
+    downloadBtn.innerText = value ? 'WORKING...' : 'SNATCH IT';
+}
+
+function shorten(text, length) {
+    return text.length > length ? `${text.substring(0, length)}...` : text;
+}
+
+function showStatus(message, [bgColor, textColor]) {
+    statusArea.textContent = message;
     statusArea.style.backgroundColor = bgColor;
     statusArea.style.color = textColor;
     statusArea.classList.remove('hidden');

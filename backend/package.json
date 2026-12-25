@@ -1,7 +1,17 @@
 {
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "node scripts/yt-dlp.js --optional",
+    "update-engine": "node scripts/yt-dlp.js",
+    "start": "node server.js",
+    "start:lan": "node server.js --lan",
+    "test": "node --test test/server.test.js"
+  },
   "dependencies": {
     "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "youtube-dl-exec": "^3.1.12"
+    "express": "^5.2.1"
   }
 }

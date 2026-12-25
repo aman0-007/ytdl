@@ -1,22 +1,25 @@
 {
   "manifest_version": 3,
   "name": "RawSnatch",
-  "version": "1.0",
-  "description": "No bloat. No ads. Just the file.",
-  "action": {
-    "default_popup": "popup.html"
+  "version": "1.1.0",
+  "description": "Save public videos and audio with the RawSnatch engine on your own computer. No ads, no tracking.",
+  "homepage_url": "https://github.com/aman0-007/ytdl",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
-  "permissions": [
-    "activeTab",
-    "downloads"
-  ],
-  "host_permissions": [
-    "http://localhost:8080/*",
-    "http://127.0.0.1:8080/*"
-  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "RawSnatch"
+  },
+  "permissions": ["activeTab", "downloads", "storage"],
+  "host_permissions": ["http://127.0.0.1:8080/*"],
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "type": "module"
   },
   "content_scripts": [
     {
@@ -26,14 +29,15 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["popup.html", "popup.css", "popup.js"],
+      "resources": ["popup.html", "shared/logo.svg"],
       "matches": ["*://*.youtube.com/*", "*://*.dailymotion.com/*", "*://*.vimeo.com/*"]
     }
   ],
+  "minimum_chrome_version": "121",
   "browser_specific_settings": {
     "gecko": {
-      "id": "rawsnatch@yourdomain.com",
-      "strict_min_version": "109.0"
+      "id": "rawsnatch@aman0-007.github.io",
+      "strict_min_version": "121.0"
     }
   }
 }

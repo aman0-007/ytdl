@@ -1,106 +1,66 @@
-// content.js - Runs on the video sites listed in manifest.json
+// Adds the floating button to the video sites listed in manifest.json.
 
-if (!document.getElementById('rawsnatch-btn')) {
-    
-    // 1. Create the Floating Button
-    const btn = document.createElement('div');
-    btn.id = 'rawsnatch-btn';
-    btn.style.cssText = `
+if (!document.getElementById('rawsnatch-button')) {
+    const button = document.createElement('button');
+    button.id = 'rawsnatch-button';
+    button.title = 'Download with RawSnatch';
+    button.style.cssText = `
         position: fixed;
+        right: 30px;
         bottom: 30px;
-        right: 30px;
-        width: 60px;
-        height: 60px;
-        background: #ffeb3b;
-        border: 4px solid #111;
-        box-shadow: 4px 4px 0px #111;
-        border-radius: 0px;
-        z-index: 9999999;
+        z-index: 2147483647;
+        width: 64px;
+        height: 64px;
+        padding: 0;
+        border: 0;
+        background: url("${chrome.runtime.getURL('shared/logo.svg')}") center / contain no-repeat;
         cursor: pointer;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        transition: all 0.1s ease;
+        transition: transform 0.15s;
     `;
-    
-    // FIXED ICON: Changed %23 to # so the HTML understands the color!
-    btn.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="35" height="35">
-            <rect width="100" height="100" fill="#ffeb3b" stroke="black" stroke-width="10"/>
-            <path d="M30 40 L50 70 L70 40" fill="none" stroke="black" stroke-width="10" stroke-linecap="square"/>
-            <line x1="50" y1="20" x2="50" y2="60" stroke="black" stroke-width="10"/>
-        </svg>
-    `;
+    button.addEventListener('mouseenter', () => { button.style.transform = 'translate(-2px, -2px)'; });
+    button.addEventListener('mouseleave', () => { button.style.transform = ''; });
 
-    // 2. Create the hidden Iframe (The isolated UI window)
-    const container = document.createElement('iframe');
-    container.id = 'rawsnatch-frame';
-    
-    // UI FIX: Added heavy borders, matched background color, and added a slide-up animation!
-    container.style.cssText = `
+    const frame = document.createElement('iframe');
+    frame.id = 'rawsnatch-frame';
+    frame.title = 'RawSnatch';
+    frame.style.cssText = `
         position: fixed;
-        bottom: 110px;
         right: 30px;
-        width: 380px; 
-        height: 150px; /* Start small */
+        bottom: 110px;
+        z-index: 2147483647;
+        width: 350px;
+        height: 150px;
+        max-height: calc(100vh - 130px);
+        box-sizing: content-box;
         border: 4px solid #111;
-        background-color: #f4f0ea;
-        box-shadow: 8px 8px 0px #111;
-        z-index: 9999999;
-        
+        background: #f4f0ea;
+        box-shadow: 8px 8px 0 #111;
+        visibility: hidden;
         opacity: 0;
-        pointer-events: none;
         transform: translateY(20px);
-        /* Added 'height' to the transition so it grows smoothly */
-        transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), height 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        transition: opacity 0.2s, transform 0.2s, visibility 0.2s, height 0.25s ease-out;
     `;
 
-    document.body.appendChild(btn);
-    document.body.appendChild(container);
+    let isOpen = false;
+    function toggle(open) {
+        isOpen = open;
+        // Loading it on each opening picks up the video now on the page
+        if (open) frame.src = chrome.runtime.getURL(`popup.html?url=${encodeURIComponent(location.href)}`);
+        frame.style.visibility = open ? 'visible' : 'hidden';
+        frame.style.opacity = open ? '1' : '0';
+        frame.style.transform = open ? 'none' : 'translateY(20px)';
+    }
 
-    // 2. NEW: LISTEN FOR RESIZE MESSAGES FROM THE POPUP
-    window.addEventListener('message', (event) => {
+    button.addEventListener('click', () => toggle(!isOpen));
+    document.addEventListener('click', event => {
+        if (isOpen && !button.contains(event.target)) toggle(false);
+    });
+
+    window.addEventListener('message', event => {
         // Only our own popup may resize the frame, not the page around it
-        if (event.source !== container.contentWindow) return;
-        if (event.data && event.data.action === 'RESIZE_FRAME' && Number.isFinite(event.data.height)) {
-            // Update the iframe height dynamically based on the popup's content
-            container.style.height = event.data.height + 'px';
-        }
+        if (event.source !== frame.contentWindow || event.data?.action !== 'RESIZE_FRAME') return;
+        if (Number.isFinite(event.data.height)) frame.style.height = `${event.data.height}px`;
     });
 
-    // 3. Click Logic (Toggle with animation)
-    let isMenuOpen = false;
-
-    btn.addEventListener('click', () => {
-        // Brutalist button press animation
-        btn.style.transform = 'translate(4px, 4px)';
-        btn.style.boxShadow = '0px 0px 0px #111';
-        
-        setTimeout(() => {
-            btn.style.transform = 'none';
-            btn.style.boxShadow = '4px 4px 0px #111';
-        }, 150);
-
-        isMenuOpen = !isMenuOpen;
-
-        if (isMenuOpen) {
-            // OPEN: Slide up and fade in
-            const currentVideoUrl = encodeURIComponent(window.location.href);
-            container.src = chrome.runtime.getURL(`popup.html?url=${currentVideoUrl}`);
-            
-            container.style.opacity = '1';
-            container.style.pointerEvents = 'auto';
-            container.style.transform = 'translateY(0)';
-        } else {
-            // CLOSE: Slide down and fade out
-            container.style.opacity = '0';
-            container.style.pointerEvents = 'none';
-            container.style.transform = 'translateY(20px)';
-            
-            // Wait for animation to finish before clearing the iframe
-            setTimeout(() => {
-                if (!isMenuOpen) container.removeAttribute('src');
-            }, 200);
-        }
-    });
+    document.body.append(button, frame);
 }

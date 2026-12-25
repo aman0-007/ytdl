@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>RawSnatch</title>
+  <path d="M16 16h108v108H16z" fill="#111"/>
+  <path d="M8 8h104v104H8z" fill="#ffeb3b" stroke="#111" stroke-width="8"/>
+  <path d="M49 50l31 18-31 18z" fill="#ff4757" stroke="#111" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M60 10v20M60 29L29 45v36l13 15M60 29l31 16v36L78 96" fill="none" stroke="#111" stroke-width="11" stroke-linejoin="miter"/>
+</svg>

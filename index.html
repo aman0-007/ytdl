@@ -2,85 +2,85 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RawSnatch</title>
-    
-    <!-- Bold, blocky font from Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;900&display=swap" rel="stylesheet">
-    
-    <!-- SVG Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ffeb3b' stroke='black' stroke-width='10'/><path d='M30 40 L50 70 L70 40' fill='none' stroke='black' stroke-width='10' stroke-linecap='square'/><line x1='50' y1='20' x2='50' y2='60' stroke='black' stroke-width='10'/></svg>">
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RawSnatch: video and audio downloader</title>
+    <meta name="description" content="Save public videos and audio from YouTube, Dailymotion, Vimeo and more. Runs on your own computer, with no ads and no tracking.">
+    <meta name="theme-color" content="#ffeb3b">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="RawSnatch">
+    <meta property="og:description" content="Paste a link. Get the file. No ads, no tracking.">
+    <meta property="og:image" content="https://aman0-007.github.io/ytdl/ui/website/share.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="ui/extension/shared/logo.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="ui/website/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="ui/extension/shared/shared.css">
     <link rel="stylesheet" href="ui/website/style.css">
 </head>
 <body>
-
-    <!-- Seamless Scrolling Info Ticker -->
-    <div class="info-ticker">
-        <div class="ticker-track">
-            <!-- We duplicate the text twice so it loops infinitely without snapping -->
-            <span class="ticker-content">
-                YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE • 2026 EDITION • 
-            </span>
-            <span class="ticker-content">
-                YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE • 2026 EDITION • 
-            </span>
-            <span class="ticker-content">
-                YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE • 2026 EDITION • 
-            </span>
+    <div class="ticker" aria-hidden="true">
+        <div>
+            <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
+            <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
+            <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
+            <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
         </div>
     </div>
 
-    <main class="container">
+    <main class="page">
         <header>
-            <h1 class="title">RAW <br> SNATCH</h1>
-            <p class="subtitle">Grab videos and audio. No fluff.</p>
+            <img class="logo" src="ui/extension/shared/logo.svg" alt="">
+            <h1 class="title">RAWSNATCH</h1>
+            <p class="subtitle">Paste a link. Get the file.</p>
         </header>
 
-        <section class="card">
-            <div class="input-group">
-                <input type="url" id="videoUrl" placeholder="PASTE LINK HERE..." autocomplete="off">
-            </div>
+        <p id="offlineNotice" class="notice" hidden>
+            This page needs the RawSnatch engine, which runs on your own computer.
+            <a href="https://github.com/aman0-007/ytdl#run-it">See how to start it</a>, then open
+            <a href="http://localhost:8080">localhost:8080</a>.
+        </p>
 
-            <div class="options-group">
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="video" checked>
-                    <span class="custom-radio">VIDEO</span>
-                </label>
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="mp3">
-                    <span class="custom-radio">MP3</span>
-                </label>
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="m4a">
-                    <span class="custom-radio">M4A (FAST)</span>
-                </label>
-            </div>
+        <form id="snatchForm" class="card" novalidate>
+            <input class="url-input" type="url" id="videoUrl" placeholder="Paste a link here" aria-label="Video link" autocomplete="off" autofocus>
 
-            <div id="qualityGroup" class="quality-selector hidden">
-                <p>AVAILABLE QUALITIES:</p>
-                <div id="dynamicQualityGrid" class="quality-grid">
-                    </div>
-            </div>
-            <button id="downloadBtn" class="brutal-btn">SNATCH IT</button>
-        </section>
+            <fieldset>
+                <legend>Format</legend>
+                <div class="formats">
+                    <label class="choice"><input type="radio" name="format" value="video" checked><span>VIDEO</span></label>
+                    <label class="choice"><input type="radio" name="format" value="mp3"><span>MP3</span></label>
+                    <label class="choice" title="Usually faster than MP3"><input type="radio" name="format" value="m4a"><span>M4A</span></label>
+                </div>
+            </fieldset>
 
-        <!-- Dynamic Status Area -->
-        <div id="statusArea" class="status-box hidden"></div>
+            <fieldset id="qualityGroup" class="quality-group" hidden>
+                <legend>Quality</legend>
+                <div id="qualities" class="qualities"></div>
+            </fieldset>
 
-        <!-- Blocky Footer Info -->
-        <footer class="page-info">
-            <div class="info-block">
-                <h3>WHAT IS THIS?</h3>
-                <p>A raw, no-nonsense tool to grab media from the web. It bypasses trackers and gives you direct files.</p>
-            </div>
-            <div class="info-block">
-                <h3>HOW TO USE</h3>
-                <p>1. Paste URL.<br>2. Pick Format.<br>3. Hit Snatch.<br>4. Profit.</p>
-            </div>
-        </footer>
+            <button id="snatchButton" class="snatch">SNATCH IT</button>
+        </form>
+
+        <div id="status" class="status" role="status" hidden><span></span></div>
+
+        <div class="info">
+            <section>
+                <h2>What is this?</h2>
+                <p>A simple tool that saves public videos and audio from the web. It runs on your computer, without ads or trackers.</p>
+            </section>
+            <section>
+                <h2>How to use it</h2>
+                <ol>
+                    <li>Paste a link.</li>
+                    <li>Pick a format and quality.</li>
+                    <li>Hit Snatch it.</li>
+                </ol>
+            </section>
+        </div>
+
+        <footer><a href="https://github.com/aman0-007/ytdl">Source code on GitHub</a></footer>
     </main>
 
-    <script src="ui/website/script.js"></script>
+    <script type="module" src="ui/website/script.js"></script>
 </body>
 </html>

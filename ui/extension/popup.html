@@ -2,43 +2,38 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+    <title>RawSnatch</title>
+    <link rel="stylesheet" href="shared/shared.css">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1 class="title">RAWSNATCH</h1>
-        </header>
+    <header>
+        <img src="shared/logo.svg" alt="">
+        <h1 class="title">RAWSNATCH</h1>
+    </header>
 
-        <section class="card">
-            <div id="urlDisplay" class="url-display">DETECTING VIDEO...</div>
+    <main class="card">
+        <p id="site" class="site">Looking for a video...</p>
 
-            <div class="options-group">
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="video" checked>
-                    <span class="custom-radio">VIDEO</span>
-                </label>
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="mp3">
-                    <span class="custom-radio">MP3</span>
-                </label>
-                <label class="radio-btn">
-                    <input type="radio" name="format" value="m4a">
-                    <span class="custom-radio">M4A</span>
-                </label>
+        <fieldset>
+            <legend>Format</legend>
+            <div class="formats">
+                <label class="choice"><input type="radio" name="format" value="video" checked><span>VIDEO</span></label>
+                <label class="choice"><input type="radio" name="format" value="mp3"><span>MP3</span></label>
+                <label class="choice" title="Usually faster than MP3"><input type="radio" name="format" value="m4a"><span>M4A</span></label>
             </div>
+        </fieldset>
 
-            <div id="qualityGroup" class="quality-selector hidden">
-                <p>QUALITIES:</p>
-                <div id="dynamicQualityGrid" class="quality-grid"></div>
-            </div>
+        <fieldset id="qualityGroup" class="quality-group" hidden>
+            <legend>Quality</legend>
+            <div id="qualities" class="qualities"></div>
+        </fieldset>
 
-            <button id="downloadBtn" class="brutal-btn" disabled>WAITING...</button>
-        </section>
+        <button id="snatchButton" class="snatch" disabled>WAITING...</button>
+    </main>
 
-        <div id="statusArea" class="status-box hidden"></div>
-    </div>
-    <script src="popup.js"></script>
+    <div id="status" class="status" role="status" hidden><span></span></div>
+
+    <script type="module" src="popup.js"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
-const TIERS = [144, 240, 360, 480, 720, 1080, 1440, 2160];
+const TIERS = [144, 240, 360, 480, 720, 1080, 1440, 2160, 2880, 4320];
+const NAMES = { 2160: '4K', 2880: '5K', 4320: '8K' };
 
 // The order in which jobs.js asks yt-dlp to prefer codecs, best first.
 const VIDEO_CODECS = [/^(avc|h264)/, /^(hev|hvc|h265)/, /^vp0?9/, /^av0?1/];
@@ -58,7 +59,7 @@ function listQualities({ formats = [], duration }) {
         const extra = format.acodec === 'none' && audio ? sizeOf(audio, duration) : 0;
         return {
             value: short,
-            label: tier === 2160 ? '4K' : `${tier}p`,
+            label: NAMES[tier] || `${tier}p`,
             size: video && extra !== null ? Math.round(video + extra) : null
         };
     });

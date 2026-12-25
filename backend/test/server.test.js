@@ -89,6 +89,7 @@ test('qualities cover widescreen, vertical and multi-video links', async () => {
         (await (await post('/info', { url: video(name) })).json()).qualities.map(q => `${q.label}=${q.value}`);
     assert.deepEqual(await labels('wide'), ['144p=144', '720p=720', '1080p=800']);
     assert.deepEqual(await labels('short'), ['360p=360', '1080p=1080']);
+    assert.deepEqual(await labels('huge'), ['4K=2160', '5K=2880', '8K=4320']);
     assert.deepEqual(await labels('carousel'), ['144p=144', '720p=720', '1080p=800']);
 });
 
@@ -105,13 +106,13 @@ test('a file can be fetched again after a partial request', async () => {
     assert.equal((await get(`/download?jobId=${jobId}`)).status, 200);
 });
 
-test('MAX sets no resolution limit; other qualities do', async () => {
+test('the chosen quality limits the resolution, and no choice means the best', async () => {
     const sort = async quality => {
         const { jobId } = await run({ url: video('ok'), quality });
         const args = await (await get(`/download?jobId=${jobId}`)).json();
         return args[args.indexOf('--format-sort') + 1];
     };
-    assert.match(await sort('max'), /,res,/);
+    assert.match(await sort(undefined), /,res,/);
     assert.match(await sort('480'), /,res:480,/);
 });
 

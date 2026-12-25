@@ -9,7 +9,7 @@ if (args.includes('--dump-single-json')) {
     const url = args[args.indexOf('--') + 1];
     if (url.includes('drm')) fail('The requested site is known to use DRM protection.');
     if (url.includes('live')) { console.log(JSON.stringify({ title: 'L', is_live: true, formats: [{}] })); return; }
-    const sizes = url.includes('short') ? [[360, 640], [1080, 1920]] : [[256, 144], [1280, 720], [1920, 800]];
+    const sizes = url.includes('huge') ? [[3840, 2160], [5120, 2880], [7680, 4320]] : url.includes('short') ? [[360, 640], [1080, 1920]] : [[256, 144], [1280, 720], [1920, 800]];
     const formats = sizes.map(([width, height]) => ({ width, height, vcodec: 'avc1', acodec: 'none', filesize: height * 1000 }));
     formats.push({ vcodec: 'none', acodec: 'mp4a', filesize: 500 });
     const video = {

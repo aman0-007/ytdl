@@ -21,7 +21,7 @@ Saves public videos and audio from YouTube, Dailymotion, Vimeo and many other si
 ![The RawSnatch website and browser extension](ui/website/share.jpg)
 
 - **See it before you save it:** the banner, length, channel and the size of every quality.
-- **Every quality on offer:** from 144p to 4K, including Shorts, vertical videos and widescreen films.
+- **Every quality on offer:** from 144p to 8K, including Shorts, vertical videos and widescreen films.
 - **Several at once:** each download shows its speed and time left, and can be cancelled or tried again.
 - **Quick:** files are fetched in several pieces at once where the site allows it.
 - **Audio too:** MP3, or M4A when you want it sooner, with cover art, title and artist.

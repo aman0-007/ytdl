@@ -20,7 +20,7 @@ export function getChoice() {
         format,
         quality: quality?.value || '720',
         subtitles: subtitles.value,
-        label: quality?.dataset.label || '720p'
+        label: quality?.dataset.label || 'Video'
     };
 }
 
@@ -45,18 +45,15 @@ function previewParts({ title, channel, site, duration }, banner) {
 
 function showQualities(list) {
     // Start on 720p, or the best one below it
-    const usual = list.filter(q => q.label !== '4K' && parseInt(q.label, 10) <= 720).at(-1) || list[0];
-    const buttons = list.map(q => qualityButton(q, q === usual));
-    if (list.length) buttons.push(qualityButton({ value: 'max', label: 'MAX' }, false));
-    qualities.replaceChildren(...buttons);
+    const usual = list.filter(q => q.label.endsWith('p') && parseInt(q.label, 10) <= 720).at(-1) || list[0];
+    qualities.replaceChildren(...list.map(q => qualityButton(q, q === usual)));
     qualities.classList.toggle('with-sizes', list.some(q => q.size));
 }
 
 function qualityButton({ value, label, size }, checked) {
     const input = el('input', { type: 'radio', name: 'quality', value, checked });
     input.dataset.label = label;
-    const hint = value === 'max' ? 'best there is' : formatSize(size);
-    return el('label', { className: 'choice' }, input, el('span', {}, label, el('small', {}, hint)));
+    return el('label', { className: 'choice' }, input, el('span', {}, label, el('small', {}, formatSize(size))));
 }
 
 function showSubtitles(list) {

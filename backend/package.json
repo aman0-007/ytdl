@@ -1,6 +1,6 @@
 {
   "name": "rawsnatch",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "The local engine behind RawSnatch: scans links and downloads video and audio",
   "license": "MIT",
   "author": "aman0-007",

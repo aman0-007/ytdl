@@ -6,10 +6,21 @@ const { spawn } = require('node:child_process');
 
 let server;
 let port;
+let pictures;
 
 before(async () => {
+    pictures = http.createServer((req, res) => {
+        res.writeHead(req.url === '/banner' ? 200 : 404, { 'Content-Type': 'image/png' });
+        res.end('picture');
+    });
+    await new Promise(resolve => pictures.listen(0, '127.0.0.1', resolve));
     server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-        env: { ...process.env, PORT: '0', YTDLP_PATH: path.join(__dirname, 'fake-yt-dlp.js') },
+        env: {
+            ...process.env,
+            PORT: '0',
+            YTDLP_PATH: path.join(__dirname, 'fake-yt-dlp.js'),
+            TEST_PICTURE: `http://127.0.0.1:${pictures.address().port}/banner`
+        },
         stdio: ['ignore', 'pipe', 'ignore']
     });
     port = await new Promise(resolve => {
@@ -19,7 +30,10 @@ before(async () => {
         });
     });
 });
-after(() => server.kill());
+after(() => {
+    server.kill();
+    pictures.close();
+});
 
 const get = (p, options) => fetch(`http://127.0.0.1:${port}${p}`, options);
 const post = (p, body, headers = { 'Content-Type': 'application/json' }) =>
@@ -99,4 +113,48 @@ test('MAX sets no resolution limit; other qualities do', async () => {
     };
     assert.match(await sort('max'), /,res,/);
     assert.match(await sort('480'), /,res:480,/);
+});
+
+test('a scan describes the video, with sizes and subtitles', async () => {
+    const info = await (await post('/info', { url: video('wide') })).json();
+    assert.equal(info.channel, 'Tester');
+    assert.equal(info.site, 'example.com');
+    assert.equal(info.duration, 90);
+    assert.equal(info.qualities[1].size, 720 * 1000 + 500); // video plus audio
+    assert.deepEqual(info.subtitles, [{ value: 'en', label: 'English' }, { value: 'auto:hi', label: 'Hindi' }]);
+});
+
+test('the banner is served by the engine, only for scanned links', async () => {
+    await post('/info', { url: video('banner') });
+    const banner = await get(`/thumbnail?url=${encodeURIComponent(video('banner'))}`);
+    assert.equal(banner.headers.get('content-type'), 'image/png');
+    assert.equal(await banner.text(), 'picture');
+    assert.equal((await get(`/thumbnail?url=${encodeURIComponent(video('never-scanned'))}`)).status, 404);
+});
+
+test('a running download shows its speed and can be cancelled', async () => {
+    const { jobId } = await (await post('/start-snatch', { url: video('slow') })).json();
+    const status = async () => (await get(`/status?jobId=${jobId}`)).json();
+    let job;
+    do job = await status(); while (job.status !== 'downloading');
+    assert.equal(job.speed, 2048);
+    assert.equal(job.eta, 7);
+    await post('/cancel', { jobId });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal((await status()).status, 'cancelled');
+});
+
+test('subtitles and cover art are requested when they apply', async () => {
+    const argsFor = async body => {
+        const { jobId } = await run({ url: video('ok'), ...body });
+        return (await get(`/download?jobId=${jobId}`)).json();
+    };
+    const withSubtitles = await argsFor({ subtitles: 'auto:hi' });
+    assert.equal(withSubtitles[withSubtitles.indexOf('--sub-langs') + 1], 'hi');
+    assert.ok(withSubtitles.includes('--write-auto-subs'));
+    assert.ok((await argsFor({ format: 'mp3' })).includes('--embed-thumbnail'));
+    assert.ok(!(await argsFor({})).includes('--embed-subs'));
+    for (const subtitles of ['all,en', '-en', ['en']]) {
+        assert.equal((await post('/start-snatch', { url: video('ok'), subtitles })).status, 400);
+    }
 });

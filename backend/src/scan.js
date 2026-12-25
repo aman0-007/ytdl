@@ -5,9 +5,11 @@ const { MAX_SCANS, SCAN_TIMEOUT_MS, SCAN_TTL_MS, WORK_DIR } = require('./config'
 const { UserError, explain } = require('./errors');
 const { createLimiter } = require('./limiter');
 const { listQualities } = require('./qualities');
+const { listSubtitles } = require('./subtitles');
+const { loadThumbnail } = require('./thumbnail');
 const ytDlp = require('./yt-dlp');
 
-const cache = new Map(); // url -> { file, fastYouTube, title, qualities, expires }
+const cache = new Map(); // url -> { file, fastYouTube, video, thumbnail, expires }
 const pending = new Map(); // url -> promise of the above
 const limitScans = createLimiter(MAX_SCANS);
 
@@ -18,7 +20,7 @@ function dumpInfo(url, fastYouTube) {
             '--dump-single-json', '--skip-download', '--playlist-items', '1',
             '--', url
         ]);
-        const timer = setTimeout(() => child.kill(), SCAN_TIMEOUT_MS);
+        const timer = setTimeout(() => ytDlp.kill(child), SCAN_TIMEOUT_MS);
         const stdout = [];
         let stderr = '';
         child.stdout.on('data', chunk => stdout.push(chunk));
@@ -73,7 +75,7 @@ async function scanNow(url) {
         if (!fastYouTube) throw err;
     }
     // Some videos have no format that can be split: scan those the normal way.
-    if (fastYouTube && (!info || !listQualities(info.formats || []).length)) {
+    if (fastYouTube && (!info || !listQualities(info).length)) {
         fastYouTube = false;
         info = await dumpInfo(url, false);
     }
@@ -85,12 +87,25 @@ async function scanNow(url) {
     const entry = {
         file,
         fastYouTube,
-        title: info.title || 'video',
-        qualities: listQualities(info.formats || []),
+        video: {
+            title: info.title || 'Untitled video',
+            channel: info.channel || info.uploader || null,
+            site: new URL(url).hostname.replace(/^(www|m)\./, ''),
+            duration: info.duration || null,
+            qualities: listQualities(info),
+            subtitles: listSubtitles(info)
+        },
+        thumbnail: loadThumbnail(info),
         expires: Date.now() + SCAN_TTL_MS
     };
     cache.set(url, entry);
     return entry;
+}
+
+// The banner of a link that was scanned recently.
+async function getThumbnail(url) {
+    const entry = cache.get(url);
+    return entry ? entry.thumbnail : null;
 }
 
 function forget(url) {
@@ -107,4 +122,4 @@ function sweep(urlsInUse) {
     }
 }
 
-module.exports = { scan, forget, sweep };
+module.exports = { scan, getThumbnail, forget, sweep };

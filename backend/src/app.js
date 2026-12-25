@@ -3,8 +3,8 @@ const express = require('express');
 const path = require('path');
 const { LAN } = require('./config');
 const { UserError } = require('./errors');
-const { getJob, startJob } = require('./jobs');
-const { scan } = require('./scan');
+const { cancel, getJob, startJob } = require('./jobs');
+const { getThumbnail, scan } = require('./scan');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -49,30 +49,49 @@ app.post('/info', async (req, res) => {
     const url = parseUrl(req.body && req.body.url);
     if (!url) return res.status(400).json({ error: 'Paste a full http(s) link' });
     try {
-        const { title, qualities } = await scan(url);
-        res.json({ title, qualities });
+        const { video } = await scan(url);
+        res.json(video);
     } catch (err) {
         if (!(err instanceof UserError)) console.error(err);
         res.status(502).json({ error: err instanceof UserError ? err.message : 'Could not scan this link' });
     }
 });
 
+app.get('/thumbnail', async (req, res) => {
+    const url = parseUrl(req.query.url);
+    const picture = url && await getThumbnail(url);
+    if (!picture) return res.sendStatus(404);
+    res.set({ 'Cache-Control': 'private, max-age=1800', 'X-Content-Type-Options': 'nosniff' });
+    res.type(picture.type).send(picture.body);
+});
+
 app.post('/start-snatch', (req, res) => {
-    const { format = 'video', quality = 'max' } = req.body || {};
+    const { format = 'video', quality = 'max', subtitles = '' } = req.body || {};
     const url = parseUrl(req.body && req.body.url);
     if (!url) return res.status(400).json({ error: 'Paste a full http(s) link' });
     if (!['video', 'mp3', 'm4a'].includes(format)) return res.status(400).json({ error: 'Unknown format' });
     if (!/^(max|[1-9]\d{0,3})$/.test(String(quality))) return res.status(400).json({ error: 'Unknown quality' });
 
-    const job = startJob({ url, format, quality: String(quality) });
+    if (typeof subtitles !== 'string' || !/^(auto:)?[\w.-]*$/.test(subtitles) || subtitles.startsWith('-')) {
+        return res.status(400).json({ error: 'Unknown subtitles' });
+    }
+
+    const job = startJob({ url, format, quality: String(quality), subtitles });
     res.json({ jobId: job.id });
 });
 
 app.get('/status', (req, res) => {
     const job = getJob(req.query.jobId);
     if (!job) return res.status(404).json({ error: 'Job not found' });
-    const { status, stage, progress, fileName, error } = job;
-    res.json({ status, stage, progress, fileName, error });
+    const { status, stage, progress, speed, eta, error } = job;
+    res.json({ status, stage, progress, speed, eta, error });
+});
+
+app.post('/cancel', (req, res) => {
+    const job = getJob(req.body && req.body.jobId);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    cancel(job);
+    res.json({ status: job.status });
 });
 
 app.get('/download', (req, res) => {

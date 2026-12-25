@@ -20,17 +20,28 @@ Saves public videos and audio from YouTube, Dailymotion, Vimeo and many other si
 
 ![The RawSnatch website and browser extension](ui/website/share.jpg)
 
+- **See it before you save it:** the banner, length, channel and the size of every quality.
 - **Every quality on offer:** from 144p to 4K, including Shorts, vertical videos and widescreen films.
+- **Several at once:** each download shows its speed and time left, and can be cancelled or tried again.
 - **Quick:** files are fetched in several pieces at once where the site allows it.
-- **Audio too:** MP3, or M4A when you want it sooner.
+- **Audio too:** MP3, or M4A when you want it sooner, with cover art, title and artist.
+- **Subtitles:** choose a language and they are put inside the video. Turn them on in your player.
 - **Clear about problems:** private, live and protected videos are explained in plain words.
+- **Light and dark**, following your system until you choose.
 
 ## See it in use
 
 | On the website | In the extension |
 |---|---|
 | <img src=".github/assets/demo.gif" alt="Pasting a link, choosing 1080p and watching the progress bar" width="430" /> | <img src=".github/assets/extension.png" alt="The extension popup during a download" width="300" /> |
-| Paste a link, pick a quality and watch it arrive. | Download the video you are watching. You can close the popup and it keeps going. |
+| Paste or drop a link, pick a quality and watch it arrive. | Download the video you are watching. You can close the popup and it keeps going. |
+
+<details>
+<summary>The website in dark mode</summary>
+
+<img src=".github/assets/dark.png" alt="The website in dark mode, with the downloads list" width="520" />
+
+</details>
 
 ## Run it
 
@@ -55,6 +66,8 @@ Then open **http://localhost:8080**. Installing also downloads yt-dlp and checks
 2. In Chrome, open `chrome://extensions`, switch on **Developer mode**, choose **Load unpacked** and select `ui/extension`.
    In Firefox, open `about:debugging`, choose **This Firefox**, then **Load Temporary Add-on**, and select `ui/extension/manifest.json`.
 3. Use the floating button on YouTube, Dailymotion and Vimeo, or the toolbar icon on any other site.
+
+The extension tells you when a download ends. On the website, switch that on with the bell.
 
 ### Commands
 
@@ -88,27 +101,36 @@ members-only or private videos.
 ## How it works
 
 1. The page or extension sends your link to the engine on your computer.
-2. The engine asks yt-dlp what is available and remembers the answer for 30 minutes.
+2. The engine asks yt-dlp what is available and remembers the answer for 30 minutes. It also fetches the banner, so the
+   page itself never contacts the video's site. File sizes are estimates, and some sites do not give any.
 3. yt-dlp fetches the video and audio, and FFmpeg joins or converts them.
 4. Your browser saves the file. The engine's copy is deleted 30 minutes after it was last used.
 
-Other websites cannot use your engine: it answers only its own page and browser extensions.
+The list of recent downloads is kept only in your browser. Other websites cannot use your engine: it answers only its own page and browser extensions.
 
 ## Where things are
 
 ```
 index.html                 The website's page
-ui/website/                Its script, layout and share picture
+ui/website/                Its scripts, layout and share picture
 ui/extension/              The browser extension
   background.js            Runs scans and downloads, also while the popup is closed
   content.js               The floating button on video sites
   popup.html, .css, .js    The popup
-  shared/                  Used by both the extension and the website: controls, engine client, colours, font, logo
+  store.js                 Remembers downloads for the extension
+  shared/                  Used by both the extension and the website
+    panel.js               Preview, format, quality and subtitles
+    downloads.js           Starts, follows, cancels and repeats downloads
+    download-list.js       Draws the list of downloads
+    engine.js              Talks to the engine
+    shared.css, theme.js   Colours and parts, for the light and dark themes
 backend/server.js          Starts and stops the engine
 backend/src/
   app.js                   The web addresses it answers, and who may call them
   scan.js, qualities.js    Looks a link up and lists its qualities
-  jobs.js                  Runs downloads and cleans up after them
+  subtitles.js             Lists subtitles and asks for the chosen ones
+  thumbnail.js             Fetches the banner
+  jobs.js                  Runs downloads, cancels them and cleans up
   yt-dlp.js                Starts yt-dlp
   errors.js                Turns yt-dlp's errors into plain sentences
   config.js, limiter.js    Settings, and the queue

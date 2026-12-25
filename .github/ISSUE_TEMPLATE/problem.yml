@@ -1,0 +1,27 @@
+name: Something does not work
+description: A link fails, a download is slow, or a button does the wrong thing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the message RawSnatch showed, and the text in the terminal if there is any.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Which link?
+      description: Only public links, please. DRM-protected and members-only videos are not supported.
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: Windows 11, Node 22, Chrome 140
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: Before you send this
+      options:
+        - label: I ran `npm run update-engine` and tried again

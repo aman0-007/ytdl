@@ -1,2 +1,24 @@
+# Installed by npm install
 node_modules/
 backend/bin/
+
+# Unfinished downloads
+*.part
+*.ytdl
+
+# Local settings and logs
+.env
+.env.*
+*.log
+
+# Packed extension
+*.zip
+*.crx
+*.xpi
+*.pem
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

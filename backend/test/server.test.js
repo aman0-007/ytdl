@@ -53,6 +53,8 @@ test('project files are private and the website is served', async () => {
     assert.equal((await get('/README.md')).status, 404);
     assert.equal((await get('/')).status, 200);
     assert.equal((await get('/ui/website/script.js')).status, 200);
+    assert.equal((await get('/ui/extension/manifest.json')).status, 404);
+    assert.equal((await (await get('/health')).json()).app, 'rawsnatch');
 });
 
 test('other websites cannot start work', async () => {

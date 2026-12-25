@@ -5,15 +5,22 @@
     <title>RawSnatch</title>
     <link rel="stylesheet" href="shared/shared.css">
     <link rel="stylesheet" href="popup.css">
+    <script src="shared/theme.js"></script>
 </head>
 <body>
     <header>
         <img src="shared/logo.svg" alt="">
         <h1 class="title">RAWSNATCH</h1>
+        <button id="themeButton" class="icon-button" type="button">
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
     </header>
 
     <main class="card">
         <p id="site" class="site">Looking for a video...</p>
+        <div id="status" class="status" role="status" hidden></div>
+        <div id="preview" class="preview" hidden></div>
 
         <fieldset>
             <legend>Format</legend>
@@ -29,10 +36,18 @@
             <div id="qualities" class="qualities"></div>
         </fieldset>
 
+        <div id="subtitleGroup" class="subtitle-group" hidden>
+            <label for="subtitles">Subtitles</label>
+            <select id="subtitles"></select>
+        </div>
+
         <button id="snatchButton" class="snatch" disabled>WAITING...</button>
     </main>
 
-    <div id="status" class="status" role="status" hidden><span></span></div>
+    <section id="downloads" class="downloads" aria-label="Downloads" hidden>
+        <h2>Downloads</h2>
+        <ul id="downloadList"></ul>
+    </section>
 
     <script type="module" src="popup.js"></script>
 </body>

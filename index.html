@@ -17,6 +17,7 @@
     <link rel="apple-touch-icon" href="ui/website/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="ui/extension/shared/shared.css">
     <link rel="stylesheet" href="ui/website/style.css">
+    <script src="ui/extension/shared/theme.js"></script>
 </head>
 <body>
     <div class="ticker" aria-hidden="true">
@@ -26,6 +27,16 @@
             <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
             <span>YOUTUBE • DAILYMOTION • VIMEO • TIKTOK • INSTAGRAM • SOUNDCLOUD • NO ADS • NO TRACKING • OPEN SOURCE •</span>
         </div>
+    </div>
+
+    <div class="page-buttons">
+        <button id="notifyButton" class="icon-button" type="button" aria-label="Notify me when a download ends" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/></svg>
+        </button>
+        <button id="themeButton" class="icon-button" type="button">
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
     </div>
 
     <main class="page">
@@ -42,7 +53,10 @@
         </p>
 
         <form id="snatchForm" class="card" novalidate>
-            <input class="url-input" type="url" id="videoUrl" placeholder="Paste a link here" aria-label="Video link" autocomplete="off" autofocus>
+            <input class="url-input" type="url" id="videoUrl" placeholder="Paste or drop a link here" aria-label="Video link" autocomplete="off" autofocus>
+
+            <div id="status" class="status" role="status" hidden></div>
+            <div id="preview" class="preview" hidden></div>
 
             <fieldset>
                 <legend>Format</legend>
@@ -58,10 +72,18 @@
                 <div id="qualities" class="qualities"></div>
             </fieldset>
 
+            <div id="subtitleGroup" class="subtitle-group" hidden>
+                <label for="subtitles">Subtitles</label>
+                <select id="subtitles"></select>
+            </div>
+
             <button id="snatchButton" class="snatch">SNATCH IT</button>
         </form>
 
-        <div id="status" class="status" role="status" hidden><span></span></div>
+        <section id="downloads" class="downloads" aria-label="Downloads" hidden>
+            <h2>Downloads</h2>
+            <ul id="downloadList"></ul>
+        </section>
 
         <div class="info">
             <section>
@@ -80,6 +102,8 @@
 
         <footer><a href="https://github.com/aman0-007/ytdl">Source code on GitHub</a></footer>
     </main>
+
+    <div id="dropOverlay" class="drop-overlay" hidden>DROP THE LINK</div>
 
     <script type="module" src="ui/website/script.js"></script>
 </body>

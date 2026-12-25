@@ -1,70 +1,86 @@
-// The format, quality, button and status controls. Used by the website and the popup.
+// The preview, format, quality and subtitle controls. Used by the website and the popup.
+import { el, picture } from './dom.js';
+import { formatSize, formatTime } from './format.js';
 
+const preview = document.getElementById('preview');
 const qualityGroup = document.getElementById('qualityGroup');
 const qualities = document.getElementById('qualities');
-const snatchButton = document.getElementById('snatchButton');
+const subtitleGroup = document.getElementById('subtitleGroup');
+const subtitles = document.getElementById('subtitles');
 const statusBox = document.getElementById('status');
 const formats = document.querySelectorAll('input[name="format"]');
 
-const picked = name => document.querySelector(`input[name="${name}"]:checked`)?.value;
+const picked = name => document.querySelector(`input[name="${name}"]:checked`);
 
 export function getChoice() {
-    return { format: picked('format'), quality: picked('quality') || '720' };
+    const format = picked('format').value;
+    if (format !== 'video') return { format, label: format.toUpperCase() };
+    const quality = picked('quality');
+    return {
+        format,
+        quality: quality?.value || '720',
+        subtitles: subtitles.value,
+        label: quality?.dataset.label || '720p'
+    };
 }
 
-export function setQualities(list) {
+// Shows a scanned video and what it offers, or clears everything when there is none.
+export function showVideo(video, banner) {
+    preview.hidden = !video;
+    preview.replaceChildren(...(video ? previewParts(video, banner) : []));
+    showQualities(video?.qualities || []);
+    showSubtitles(video?.subtitles || []);
+    updateGroups();
+}
+
+function previewParts({ title, channel, site, duration }, banner) {
+    const box = picture(banner, 'banner');
+    if (duration) box.append(el('span', { className: 'duration' }, formatTime(duration)));
+    return [
+        box,
+        el('h2', { className: 'preview-title', title }, title),
+        el('p', { className: 'preview-source' }, [channel, site].filter(Boolean).join(' · '))
+    ];
+}
+
+function showQualities(list) {
     // Start on 720p, or the best one below it
     const usual = list.filter(q => q.label !== '4K' && parseInt(q.label, 10) <= 720).at(-1) || list[0];
-    const buttons = list.map(q => qualityButton(q.value, q.label, q === usual));
-    if (list.length) buttons.push(qualityButton('max', 'MAX', false));
+    const buttons = list.map(q => qualityButton(q, q === usual));
+    if (list.length) buttons.push(qualityButton({ value: 'max', label: 'MAX' }, false));
     qualities.replaceChildren(...buttons);
-    updateQualityGroup();
+    qualities.classList.toggle('with-sizes', list.some(q => q.size));
 }
 
-function qualityButton(value, text, checked) {
-    const label = document.createElement('label');
-    label.className = 'choice';
-    const input = Object.assign(document.createElement('input'), {
-        type: 'radio', name: 'quality', value, checked
-    });
-    const span = document.createElement('span');
-    span.textContent = text;
-    label.append(input, span);
-    return label;
+function qualityButton({ value, label, size }, checked) {
+    const input = el('input', { type: 'radio', name: 'quality', value, checked });
+    input.dataset.label = label;
+    const hint = value === 'max' ? 'best there is' : formatSize(size);
+    return el('label', { className: 'choice' }, input, el('span', {}, label, el('small', {}, hint)));
 }
 
-function updateQualityGroup() {
-    qualityGroup.hidden = picked('format') !== 'video' || !qualities.children.length;
+function showSubtitles(list) {
+    const isAuto = item => item.value.startsWith('auto:');
+    const group = (label, items) =>
+        items.length ? [el('optgroup', { label }, ...items.map(i => new Option(i.label, i.value)))] : [];
+    subtitles.replaceChildren(
+        new Option('No subtitles', ''),
+        ...group('Subtitles', list.filter(item => !isAuto(item))),
+        ...group('Automatic', list.filter(isAuto))
+    );
 }
 
-formats.forEach(input => input.addEventListener('change', updateQualityGroup));
-
-export function setBusy(busy, text = busy ? 'WORKING...' : 'SNATCH IT') {
-    snatchButton.disabled = busy;
-    snatchButton.textContent = text;
+function updateGroups() {
+    const isVideo = picked('format').value === 'video';
+    qualityGroup.hidden = !isVideo || !qualities.children.length;
+    subtitleGroup.hidden = !isVideo || subtitles.length < 2;
 }
 
-// tone: busy, good or bad. progress: 0 to 1, or nothing for a plain message.
-export function showStatus(message, tone, progress = 1) {
-    statusBox.firstElementChild.textContent = message;
+formats.forEach(input => input.addEventListener('change', updateGroups));
+
+// tone: busy or bad. Without a message, the box goes away.
+export function showStatus(message, tone) {
+    statusBox.hidden = !message;
+    statusBox.textContent = message || '';
     statusBox.dataset.tone = tone;
-    statusBox.style.setProperty('--progress', progress);
-    statusBox.hidden = false;
-}
-
-export function hideStatus() {
-    statusBox.hidden = true;
-}
-
-export function showJob(job) {
-    switch (job.status) {
-        case 'queued': return showStatus('Waiting for another download...', 'busy');
-        case 'downloading':
-            return showStatus(`Pulling ${job.stage}: ${Math.floor(job.progress)}%`, 'busy', job.progress / 100);
-        case 'merging': return showStatus('Stitching the file together...', 'busy');
-        case 'converting': return showStatus('Converting the audio...', 'busy');
-        case 'done': return showStatus('Done! Check your downloads.', 'good');
-        case 'error': return showStatus(job.error, 'bad');
-        default: return showStatus('Warming up...', 'busy');
-    }
 }

@@ -17,9 +17,17 @@ header {
     gap: 10px;
 }
 
+header .icon-button {
+    margin-left: auto;
+}
+
 header img {
     width: 40px;
     height: 40px;
+}
+
+[data-theme='dark'] .title {
+    color: var(--yellow);
 }
 
 .title {
@@ -30,7 +38,7 @@ header img {
     overflow: hidden;
     padding: 7px 10px;
     color: var(--yellow);
-    background: var(--ink);
+    background: #111;
     font-size: 0.85rem;
     font-weight: 700;
     text-align: center;
@@ -44,4 +52,9 @@ header img {
 
 .status {
     font-size: 0.9rem;
+}
+
+.download {
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: 10px;
 }

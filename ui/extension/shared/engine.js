@@ -6,7 +6,7 @@ const MAX_FAILED_CHECKS = 10;
 // The engine answered, and its message explains what went wrong.
 export class EngineError extends Error {}
 
-export const FINISHED = ['done', 'error'];
+export const FINISHED = ['done', 'error', 'cancelled'];
 
 export function createEngine(baseUrl) {
     async function request(path, body) {
@@ -24,6 +24,9 @@ export function createEngine(baseUrl) {
         isRunning: () => request('/health').then(data => data.app === 'rawsnatch', () => false),
         scan: url => request('/info', { url }),
         start: choice => request('/start-snatch', choice).then(data => data.jobId),
+        cancel: jobId => request('/cancel', { jobId }),
+        hasFile: jobId => request(`/status?jobId=${jobId}`).then(job => job.status === 'done', () => false),
+        thumbnailUrl: url => `${baseUrl}/thumbnail?url=${encodeURIComponent(url)}`,
         fileUrl: jobId => `${baseUrl}/download?jobId=${jobId}`,
 
         // Reports every change until the job ends, and returns its final state.

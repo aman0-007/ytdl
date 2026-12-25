@@ -33,7 +33,7 @@ if (!document.getElementById('rawsnatch-button')) {
         max-height: calc(100vh - 130px);
         box-sizing: content-box;
         border: 4px solid #111;
-        background: #f4f0ea;
+        background: ${matchMedia('(prefers-color-scheme: dark)').matches ? '#17171b' : '#f4f0ea'};
         box-shadow: 8px 8px 0 #111;
         visibility: hidden;
         opacity: 0;
